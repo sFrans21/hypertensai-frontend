@@ -2,7 +2,7 @@
 
 import { displayInputValue } from "@/lib/fields";
 
-// Label untuk 11 fitur model CatBoost (`best_hipertensi_model.pkl`). Kunci di
+// Label untuk 12 fitur model CatBoost (`best_hipertensi_model.pkl`). Kunci di
 // sini harus sama persis dengan `feature_names` model agar hasil SHAP dari
 // backend tampil dengan label Bahasa Indonesia, bukan kunci mentah.
 const FEATURE_LABELS: Record<string, string> = {
@@ -14,9 +14,10 @@ const FEATURE_LABELS: Record<string, string> = {
   has_high_cholesterol: "Riwayat Kolesterol tinggi",
   has_kidney_disease: "Riwayat Penyakit ginjal",
   has_stroke: "Riwayat stroke",
+  has_fried_food: "Konsumsi gorengan",
+  has_noodles: "Konsumsi mie instan",
+  has_fast_food: "Konsumsi makanan cepat saji",
   active_status: "Status aktivitas fisik",
-  freq_noodles: "Frekuensi mie instan",
-  freq_fast_food: "Frekuensi makanan cepat saji",
 };
 
 const UP = "#DC2626"; // merah: menaikkan risiko
@@ -103,11 +104,6 @@ export default function XaiChart({
           </strong>{" "}
           Hijau menurunkan estimasi risiko, sedangkan merah meningkatkan
           estimasi risiko.
-        </li>
-        <li>
-          <strong className="text-ink">Frekuensi Makan:</strong> Konsumsi
-          minimal <strong>3 hari per minggu</strong> tergolong kategori{" "}
-          <em>Sering</em>, dibawahnya tergolong Jarang.
         </li>
       </ul>
     </section>
