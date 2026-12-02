@@ -41,7 +41,9 @@ export interface Prediction {
 export interface AnalyzeData {
   prediction: Prediction;
   xai_analysis: Record<string, number>;
-  clinical_narrative: string;
+  clinical_narrative: string; // Bahasa Indonesia
+  /** Narasi per bahasa; tidak ada pada respons backend versi lama. */
+  clinical_narratives?: Partial<Record<"id" | "en", string>>;
 }
 
 export interface AnalyzeResponse {

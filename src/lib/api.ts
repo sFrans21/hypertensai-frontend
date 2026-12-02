@@ -1,4 +1,5 @@
 import type { AnalyzePayload, AnalyzeResponse } from "./types";
+import type { Lang } from "./i18n";
 
 const ENDPOINT_PATH = "/api/v1/analyze";
 
@@ -25,13 +26,18 @@ function isDemoMode(): boolean {
  */
 export async function analyzeRisk(
   payload: AnalyzePayload,
+  lang: Lang = "id",
 ): Promise<StoredResult> {
+  const t = (id: string, en: string) => (lang === "en" ? en : id);
   const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
   if (!baseUrl) {
     if (isDemoMode()) return simulateResult(payload);
     throw new Error(
-      "Konfigurasi NEXT_PUBLIC_API_URL belum diatur. Tambahkan di file .env.local.",
+      t(
+        "Konfigurasi NEXT_PUBLIC_API_URL belum diatur. Tambahkan di file .env.local.",
+        "NEXT_PUBLIC_API_URL is not configured. Add it to the .env.local file.",
+      ),
     );
   }
 
@@ -45,13 +51,23 @@ export async function analyzeRisk(
     });
 
     if (!res.ok) {
-      throw new Error(`Server membalas dengan status ${res.status}.`);
+      throw new Error(
+        t(
+          `Server membalas dengan status ${res.status}.`,
+          `The server responded with status ${res.status}.`,
+        ),
+      );
     }
 
     const json = (await res.json()) as AnalyzeResponse;
 
     if (!json?.data?.prediction) {
-      throw new Error("Format respons dari server tidak sesuai.");
+      throw new Error(
+        t(
+          "Format respons dari server tidak sesuai.",
+          "The server response has an unexpected format.",
+        ),
+      );
     }
 
     return json;
@@ -62,12 +78,17 @@ export async function analyzeRisk(
     if (err instanceof TypeError) {
       // Kegagalan jaringan / CORS / server mati.
       throw new Error(
-        "Tidak dapat terhubung ke server analisis. Pastikan backend berjalan dan NEXT_PUBLIC_API_URL benar.",
+        t(
+          "Tidak dapat terhubung ke server analisis. Pastikan backend berjalan dan NEXT_PUBLIC_API_URL benar.",
+          "Cannot connect to the analysis server. Make sure the backend is running and NEXT_PUBLIC_API_URL is correct.",
+        ),
       );
     }
     throw err instanceof Error
       ? err
-      : new Error("Terjadi kesalahan tak terduga.");
+      : new Error(
+          t("Terjadi kesalahan tak terduga.", "An unexpected error occurred."),
+        );
   }
 }
 
@@ -89,6 +110,10 @@ function simulateResult(p: AnalyzePayload): StoredResult {
   const risk_score = Math.min(0.97, Math.max(0.03, score));
   const high = risk_score >= 0.5;
 
+  const narrativeEn = high
+    ? `Based on simulated data, your profile shows several factors that need attention.\n\nA combination of factors such as age, body mass index, and lifestyle contributes to this risk estimate. Consider consulting a healthcare professional to have your blood pressure checked directly.\n\nHelpful first steps: regular physical activity, reducing salt and processed food intake, and maintaining a healthy body weight.`
+    : `Based on simulated data, your profile currently falls into a relatively low risk category.\n\nKeep up a healthy lifestyle: regular physical activity, a balanced diet, and good stress management.\n\nThis is an initial screening. Regular blood pressure checks are still recommended.`;
+
   const narrative = high
     ? `Berdasarkan data simulasi, profil Anda menunjukkan beberapa faktor yang perlu diperhatikan.\n\nKombinasi faktor seperti usia, indeks massa tubuh, dan gaya hidup berkontribusi pada estimasi risiko ini. Pertimbangkan untuk berkonsultasi dengan tenaga kesehatan untuk pemeriksaan tekanan darah secara langsung.\n\nLangkah awal yang dapat membantu: aktivitas fisik teratur, mengurangi konsumsi garam dan makanan olahan, serta menjaga berat badan ideal.`
     : `Berdasarkan data simulasi, profil Anda saat ini berada pada kategori risiko yang relatif rendah.\n\nTetap pertahankan gaya hidup sehat: aktivitas fisik rutin, pola makan seimbang, dan pengelolaan stres yang baik.\n\nSkrining ini bersifat awal. Pemeriksaan tekanan darah berkala tetap dianjurkan.`;
@@ -102,6 +127,7 @@ function simulateResult(p: AnalyzePayload): StoredResult {
       },
       xai_analysis: {},
       clinical_narrative: narrative,
+      clinical_narratives: { id: narrative, en: narrativeEn },
     },
     _simulated: true,
   };

@@ -57,7 +57,7 @@ function themeFor(
 
 export default function ResultPage() {
   const router = useRouter();
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   // Nilai input yang pengguna masukkan (untuk ditampilkan di samping kontribusi faktor).
   const [inputs, setInputs] = useState<Record<string, string> | null>(null);
@@ -120,7 +120,10 @@ export default function ResultPage() {
   }
 
   const { result } = state;
-  const { prediction, clinical_narrative, xai_analysis } = result.data;
+  const { prediction, clinical_narrative, clinical_narratives, xai_analysis } =
+    result.data;
+  // Hasil lama / backend lama hanya punya narasi ID.
+  const narrative = clinical_narratives?.[lang] ?? clinical_narrative;
   const theme = themeFor(prediction.risk_status, t);
   const percent = Math.round(prediction.risk_score * 1000) / 10; // 1 desimal
   const isSimulated = result._simulated === true;
@@ -195,7 +198,7 @@ export default function ResultPage() {
             </h2>
             <div className="mt-3 rounded-2xl border border-line bg-gray-50 px-5 py-5">
               <p className="whitespace-pre-wrap text-[0.95rem] leading-relaxed text-ink">
-                {clinical_narrative}
+                {narrative}
               </p>
               <div className="mt-5 flex items-center gap-2 border-t border-line pt-4">
                 <svg

@@ -169,7 +169,7 @@ export default function FormPage() {
     setSubmitting(true);
     setApiError(null);
     try {
-      const result = await analyzeRisk(buildPayload());
+      const result = await analyzeRisk(buildPayload(), lang);
       // Simpan input agar bisa diedit lagi nanti.
       localStorage.setItem(FORM_KEY, JSON.stringify(values));
       // Simpan respons ke LocalStorage dengan key "analysisResult" (sesuai PRD).
