@@ -7,17 +7,15 @@
 /**
  * Payload yang dikirim ke POST {NEXT_PUBLIC_API_URL}/api/v1/analyze
  *
- * Berisi TEPAT 11 fitur yang dipakai model (CatBoost `best_hipertensi_model.pkl`),
- * dengan urutan mengikuti `feature_names` model. Tiga di antaranya adalah fitur
+ * Berisi TEPAT 12 fitur yang dipakai model (CatBoost `best_hipertensi_model.pkl`),
+ * dengan urutan mengikuti `feature_names` model. Dua di antaranya adalah fitur
  * turunan yang dihitung di sisi klien, bukan diinput langsung:
  *  - `bmi`            <- berat (kg) dan tinggi (cm).
  *  - `active_status`  <- aktif (1) bila responden melakukan aktivitas fisik
  *                        berat dan/atau sedang, kurang aktif (0) bila hanya
  *                        aktivitas ringan (jalan kaki).
- *  - `freq_noodles` & `freq_fast_food` <- sering (1) bila dikonsumsi minimal
- *                        3 hari dalam 7 hari terakhir, jarang (0) bila paling
- *                        banyak 2 hari (termasuk yang tidak mengonsumsi sama
- *                        sekali). Ambang mengikuti Destiani dkk. (2021).
+ * `has_fried_food`, `has_noodles`, `has_fast_food` = pernah (1) / tidak (0)
+ * mengonsumsi dalam 7 hari terakhir (IFLS-5 FM02), sama seperti data latih.
  * Pertanyaan mentah penurunnya hanya dipakai di formulir, tidak dikirim ke API.
  */
 export interface AnalyzePayload {
@@ -29,9 +27,10 @@ export interface AnalyzePayload {
   has_high_cholesterol: number;
   has_kidney_disease: number;
   has_stroke: number;
+  has_fried_food: number;
+  has_noodles: number;
+  has_fast_food: number;
   active_status: number;
-  freq_noodles: number;
-  freq_fast_food: number;
 }
 
 export interface Prediction {

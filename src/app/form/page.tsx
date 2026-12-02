@@ -6,8 +6,6 @@ import Link from "next/link";
 import {
   ALL_FIELDS,
   FORM_STEPS,
-  FREQ_DERIVED,
-  deriveFreq,
   emptyFormValues,
   isFieldVisible,
   type FieldDef,
@@ -128,10 +126,6 @@ export default function FormPage() {
       "hard_act_last7d",
       "moderate_act_last7d",
       "walking_last7d",
-      "has_noodles",
-      "noodles_days_last7d",
-      "has_fast_food",
-      "fast_food_days_last7d",
     ]);
 
     // Semua nilai dikirim sebagai tipe numerik sesuai kontrak API.
@@ -155,13 +149,6 @@ export default function FormPage() {
     const heightM = Number(values.height_cm) / 100;
     out.bmi =
       heightM > 0 ? Number((weight / (heightM * heightM)).toFixed(1)) : 0;
-
-    // Frekuensi makan: FM02 (pernah/tidak) + FM03 (jumlah hari) -> jarang/sering.
-    // Menjawab "tidak" berarti nol hari, jadi otomatis jarang (0).
-    for (const featureKey of ["freq_noodles", "freq_fast_food"] as const) {
-      const { hasKey, daysKey } = FREQ_DERIVED[featureKey];
-      out[featureKey] = deriveFreq(values[hasKey], values[daysKey]) ?? 0;
-    }
 
     return out as unknown as AnalyzePayload;
   }

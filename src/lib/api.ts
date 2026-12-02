@@ -82,8 +82,9 @@ function simulateResult(p: AnalyzePayload): StoredResult {
   if (p.has_tobacco === 1) score += 0.1;
   if (p.has_diabetes === 1) score += 0.15;
   if (p.has_high_cholesterol === 1) score += 0.12;
-  if (p.freq_noodles === 1) score += 0.05;
-  if (p.freq_fast_food === 1) score += 0.05;
+  if (p.has_fried_food === 1) score += 0.05;
+  if (p.has_noodles === 1) score += 0.05;
+  if (p.has_fast_food === 1) score += 0.05;
 
   const risk_score = Math.min(0.97, Math.max(0.03, score));
   const high = risk_score >= 0.5;
