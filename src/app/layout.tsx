@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import { LangProvider, LangToggle } from "@/lib/i18n";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -31,9 +32,14 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         {/* Responsif: latar mengisi penuh viewport; lebar konten diatur per-halaman
             (mobile-first lalu melebar di tablet/desktop). */}
-        <div className="flex min-h-screen w-full flex-col bg-canvas">
-          {children}
-        </div>
+        <LangProvider>
+          <div className="flex min-h-screen w-full flex-col bg-canvas">
+            <div className="mx-auto flex w-full max-w-5xl justify-end px-6 pt-4">
+              <LangToggle />
+            </div>
+            {children}
+          </div>
+        </LangProvider>
       </body>
     </html>
   );

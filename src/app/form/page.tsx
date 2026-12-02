@@ -13,9 +13,11 @@ import {
 } from "@/lib/fields";
 import { analyzeRisk, STORAGE_KEY, FORM_KEY } from "@/lib/api";
 import type { AnalyzePayload } from "@/lib/types";
+import { useLang, type Lang } from "@/lib/i18n";
 
 export default function FormPage() {
   const router = useRouter();
+  const { lang, t } = useLang();
   const [values, setValues] =
     useState<Record<FieldKey, string>>(emptyFormValues());
   const [stepIndex, setStepIndex] = useState(0);
@@ -65,14 +67,15 @@ export default function FormPage() {
 
   function validateField(field: FieldDef, raw: string): string | undefined {
     if (raw === "" || raw === undefined) {
-      return field.optional ? undefined : "Wajib diisi.";
+      return field.optional ? undefined : t("Wajib diisi.", "Required.");
     }
     const num = Number(raw);
-    if (!Number.isFinite(num)) return "Masukkan angka yang valid.";
+    if (!Number.isFinite(num))
+      return t("Masukkan angka yang valid.", "Enter a valid number.");
     if (field.min !== undefined && num < field.min)
-      return `Minimal ${field.min}.`;
+      return t(`Minimal ${field.min}.`, `Minimum ${field.min}.`);
     if (field.max !== undefined && num > field.max)
-      return `Maksimal ${field.max}.`;
+      return t(`Maksimal ${field.max}.`, `Maximum ${field.max}.`);
     return undefined;
   }
 
@@ -103,7 +106,15 @@ export default function FormPage() {
   }
 
   function handleReset() {
-    if (!window.confirm("Hapus semua isian dan mulai dari nol?")) return;
+    if (
+      !window.confirm(
+        t(
+          "Hapus semua isian dan mulai dari nol?",
+          "Clear all answers and start over?",
+        ),
+      )
+    )
+      return;
     setValues(emptyFormValues());
     setErrors({});
     setApiError(null);
@@ -166,14 +177,16 @@ export default function FormPage() {
       router.push("/result");
     } catch (err) {
       setApiError(
-        err instanceof Error ? err.message : "Terjadi kesalahan tak terduga.",
+        err instanceof Error
+          ? err.message
+          : t("Terjadi kesalahan tak terduga.", "An unexpected error occurred."),
       );
       setSubmitting(false);
     }
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pb-8 pt-8 lg:max-w-2xl">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pb-8 pt-4 lg:max-w-2xl">
       {/* Header + progress */}
       <header>
         <div className="flex items-center justify-between">
@@ -181,11 +194,12 @@ export default function FormPage() {
             href="/"
             className="text-sm font-medium text-muted transition-colors hover:text-ink"
           >
-            ← Beranda
+            ← {t("Beranda", "Home")}
           </Link>
           <div className="flex items-center gap-3">
             <span className="text-xs font-semibold text-muted">
-              Langkah {stepIndex + 1} dari {FORM_STEPS.length}
+              {t("Langkah", "Step")} {stepIndex + 1} {t("dari", "of")}{" "}
+              {FORM_STEPS.length}
             </span>
             <button
               type="button"
@@ -206,9 +220,9 @@ export default function FormPage() {
 
       {/* Step heading */}
       <div key={step.id} className="mt-6 animate-fade-up">
-        <h1 className="text-xl font-bold text-ink">{step.title}</h1>
+        <h1 className="text-xl font-bold text-ink">{step.title[lang]}</h1>
         <p className="mt-1 text-sm leading-relaxed text-muted">
-          {step.subtitle}
+          {step.subtitle[lang]}
         </p>
 
         {/* Pertanyaan — berjajar vertikal (satu kolom) */}
@@ -219,6 +233,7 @@ export default function FormPage() {
               field={field}
               value={values[field.key]}
               error={errors[field.key]}
+              lang={lang}
               onChange={(val) => update(field.key, val)}
             />
           ))}
@@ -246,7 +261,7 @@ export default function FormPage() {
             disabled={submitting}
             className="h-14 flex-1 rounded-2xl border border-line bg-surface text-base font-semibold text-ink transition-colors hover:bg-canvas disabled:opacity-50"
           >
-            Kembali
+            {t("Kembali", "Back")}
           </button>
         )}
         {isLastStep ? (
@@ -259,10 +274,10 @@ export default function FormPage() {
             {submitting ? (
               <>
                 <Spinner />
-                Menganalisis...
+                {t("Menganalisis...", "Analyzing...")}
               </>
             ) : (
-              "Kirim & Analisis"
+              t("Kirim & Analisis", "Submit & Analyze")
             )}
           </button>
         ) : (
@@ -271,7 +286,7 @@ export default function FormPage() {
             onClick={handleNext}
             className="h-14 flex-[2] rounded-2xl bg-teal-500 text-base font-semibold text-white shadow-card transition-colors hover:bg-teal-600 active:bg-teal-700"
           >
-            Lanjutkan
+            {t("Lanjutkan", "Continue")}
           </button>
         )}
       </div>
@@ -283,11 +298,13 @@ function Field({
   field,
   value,
   error,
+  lang,
   onChange,
 }: {
   field: FieldDef;
   value: string;
   error?: string;
+  lang: Lang;
   onChange: (val: string) => void;
 }) {
   const inputId = `field-${field.key}`;
@@ -303,10 +320,12 @@ function Field({
         htmlFor={inputId}
         className="block text-base font-semibold leading-snug text-ink"
       >
-        {field.label}
+        {field.label[lang]}
       </label>
       {field.hint && (
-        <p className="mt-1 text-xs leading-relaxed text-muted">{field.hint}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">
+          {field.hint[lang]}
+        </p>
       )}
 
       {field.kind === "select" ? (
@@ -316,18 +335,14 @@ function Field({
           aria-describedby={describedBy}
           aria-invalid={!!error}
           onChange={(e) => onChange(e.target.value)}
-          className={`${base} ${borderClass} h-12 appearance-none bg-[length:12px] bg-[right_1rem_center] bg-no-repeat pr-10`}
-          style={{
-            backgroundImage:
-              "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%235B7174' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")",
-          }}
+          className={`${base} ${borderClass} select-field h-12 pr-10`}
         >
           <option value="" disabled>
-            Pilih…
+            {lang === "en" ? "Select…" : "Pilih…"}
           </option>
           {field.options?.map((opt) => (
             <option key={opt.value} value={String(opt.value)}>
-              {opt.label}
+              {opt.label[lang]}
             </option>
           ))}
         </select>
@@ -349,7 +364,7 @@ function Field({
           />
           {field.unit && (
             <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted">
-              {field.unit}
+              {field.unit[lang]}
             </span>
           )}
         </div>

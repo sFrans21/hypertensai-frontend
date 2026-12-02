@@ -1,23 +1,33 @@
 "use client";
 
 import { displayInputValue } from "@/lib/fields";
+import { useLang, type Text } from "@/lib/i18n";
 
 // Label untuk 12 fitur model CatBoost (`best_hipertensi_model.pkl`). Kunci di
 // sini harus sama persis dengan `feature_names` model agar hasil SHAP dari
-// backend tampil dengan label Bahasa Indonesia, bukan kunci mentah.
-const FEATURE_LABELS: Record<string, string> = {
-  age: "Usia",
-  is_female: "Jenis kelamin",
-  bmi: "BMI",
-  has_tobacco: "Konsumsi tembakau",
-  has_diabetes: "Riwayat Diabetes",
-  has_high_cholesterol: "Riwayat Kolesterol tinggi",
-  has_kidney_disease: "Riwayat Penyakit ginjal",
-  has_stroke: "Riwayat stroke",
-  has_fried_food: "Konsumsi gorengan",
-  has_noodles: "Konsumsi mie instan",
-  has_fast_food: "Konsumsi makanan cepat saji",
-  active_status: "Status aktivitas fisik",
+// backend tampil dengan label yang mudah dibaca, bukan kunci mentah.
+const FEATURE_LABELS: Record<string, Text> = {
+  age: { id: "Usia", en: "Age" },
+  is_female: { id: "Jenis kelamin", en: "Sex" },
+  bmi: { id: "BMI", en: "BMI" },
+  has_tobacco: { id: "Konsumsi tembakau", en: "Tobacco use" },
+  has_diabetes: { id: "Riwayat Diabetes", en: "History of diabetes" },
+  has_high_cholesterol: {
+    id: "Riwayat Kolesterol tinggi",
+    en: "History of high cholesterol",
+  },
+  has_kidney_disease: {
+    id: "Riwayat Penyakit ginjal",
+    en: "History of kidney disease",
+  },
+  has_stroke: { id: "Riwayat stroke", en: "History of stroke" },
+  has_fried_food: { id: "Konsumsi gorengan", en: "Fried food intake" },
+  has_noodles: { id: "Konsumsi mie instan", en: "Instant noodle intake" },
+  has_fast_food: { id: "Konsumsi makanan cepat saji", en: "Fast food intake" },
+  active_status: {
+    id: "Status aktivitas fisik",
+    en: "Physical activity status",
+  },
 };
 
 const UP = "#DC2626"; // merah: menaikkan risiko
@@ -38,6 +48,7 @@ export default function XaiChart({
   data: Record<string, number>;
   inputs?: Record<string, string>;
 }) {
+  const { lang, t } = useLang();
   const entries = Object.entries(data ?? {});
   const total = entries.reduce((s, [, v]) => s + Math.abs(v), 0);
   if (entries.length === 0 || total === 0) return null;
@@ -45,21 +56,21 @@ export default function XaiChart({
   const factors: Factor[] = entries
     .map(([key, value]) => ({
       key,
-      label: FEATURE_LABELS[key] ?? key,
+      label: FEATURE_LABELS[key]?.[lang] ?? key,
       percent: (Math.abs(value) / total) * 100,
       color: value > 0 ? UP : DOWN,
-      input: inputs ? displayInputValue(key, inputs) : null,
+      input: inputs ? displayInputValue(key, inputs, lang) : null,
     }))
     .sort((a, b) => b.percent - a.percent);
 
   return (
     <section className="mt-6">
       <h2 className="text-sm font-bold uppercase tracking-wide text-muted">
-        Grafik/Chart Kontribusi Fitur
+        {t("Grafik/Chart Kontribusi Fitur", "Feature Contribution Chart")}
       </h2>
 
       <div className="mt-3 rounded-2xl border border-line bg-surface px-5 py-5">
-        <BarView data={factors} />
+        <BarView data={factors} t={t} />
 
         {/* Legenda arah */}
         <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-4">
@@ -68,14 +79,20 @@ export default function XaiChart({
               className="inline-block h-3 w-3 rounded-sm"
               style={{ backgroundColor: DOWN }}
             />
-            mendorong menjauhi risiko hipertensi
+            {t(
+              "mendorong menjauhi risiko hipertensi",
+              "pushes away from hypertension risk",
+            )}
           </span>
           <span className="flex items-center gap-2 text-xs text-muted">
             <span
               className="inline-block h-3 w-3 rounded-sm"
               style={{ backgroundColor: UP }}
             />
-            mendorong ke arah risiko hipertensi
+            {t(
+              "mendorong ke arah risiko hipertensi",
+              "pushes toward hypertension risk",
+            )}
           </span>
         </div>
 
@@ -93,24 +110,40 @@ export default function XaiChart({
       <ul className="mt-4 space-y-1.5 text-xs leading-relaxed text-muted list-disc list-inside">
         <li>
           <strong className="text-ink">
-            Persentase di grafik kontribusi fitur
+            {t(
+              "Persentase di grafik kontribusi fitur",
+              "The percentages in the feature contribution chart",
+            )}
           </strong>{" "}
-          menunjukkan porsi kontribusi faktor terhadap status risiko, bukan
-          nilai risiko total Anda.
+          {t(
+            "menunjukkan porsi kontribusi faktor terhadap status risiko, bukan nilai risiko total Anda.",
+            "show each factor's share of contribution to your risk status, not your total risk.",
+          )}
         </li>
         <li>
           <strong className="text-ink">
-            Warna pada persentase kontribusi fitur:
+            {t(
+              "Warna pada persentase kontribusi fitur:",
+              "Colors of the contribution percentages:",
+            )}
           </strong>{" "}
-          Hijau menurunkan estimasi risiko, sedangkan merah meningkatkan
-          estimasi risiko.
+          {t(
+            "Hijau menurunkan estimasi risiko, sedangkan merah meningkatkan estimasi risiko.",
+            "Green lowers the estimated risk, while red raises it.",
+          )}
         </li>
       </ul>
     </section>
   );
 }
 
-function BarView({ data }: { data: Factor[] }) {
+function BarView({
+  data,
+  t,
+}: {
+  data: Factor[];
+  t: (id: string, en: string) => string;
+}) {
   const max = data[0]?.percent || 1; // skala relatif ke faktor terbesar
   return (
     <div className="space-y-4">
@@ -144,8 +177,14 @@ function BarView({ data }: { data: Factor[] }) {
               <span className="font-semibold text-ink">{d.input} — </span>
             )}
             {d.color === UP
-              ? "mendorong ke arah risiko hipertensi"
-              : "mendorong menjauhi risiko hipertensi"}
+              ? t(
+                  "mendorong ke arah risiko hipertensi",
+                  "pushes toward hypertension risk",
+                )
+              : t(
+                  "mendorong menjauhi risiko hipertensi",
+                  "pushes away from hypertension risk",
+                )}
           </p>
         </div>
       ))}

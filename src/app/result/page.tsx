@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { STORAGE_KEY, FORM_KEY, type StoredResult } from "@/lib/api";
 import XaiChart from "./XaiChart";
+import { useLang } from "@/lib/i18n";
 
 type LoadState =
   | { kind: "loading" }
@@ -19,7 +20,10 @@ interface RiskTheme {
   heading: string; // teks besar pada hero (mis. "Tidak Hipertensi" / "Hipertensi")
 }
 
-function themeFor(status: string): RiskTheme {
+function themeFor(
+  status: string,
+  t: (id: string, en: string) => string,
+): RiskTheme {
   const s = status.trim().toLowerCase();
   if (s === "low risk" || s === "low") {
     // Low Risk -> hijau (bg-green-500) sesuai PRD.
@@ -27,7 +31,7 @@ function themeFor(status: string): RiskTheme {
       card: "bg-green-500",
       meter: "bg-green-500",
       pill: "bg-green-50 text-green-700",
-      label: "Risiko Rendah",
+      label: t("Risiko Rendah", "Low Risk"),
       heading: "Low Risk",
     };
   }
@@ -37,7 +41,7 @@ function themeFor(status: string): RiskTheme {
       card: "bg-red-500",
       meter: "bg-red-500",
       pill: "bg-red-50 text-red-700",
-      label: "Risiko Tinggi",
+      label: t("Risiko Tinggi", "High Risk"),
       heading: "High Risk",
     };
   }
@@ -46,13 +50,14 @@ function themeFor(status: string): RiskTheme {
     card: "bg-amber-500",
     meter: "bg-amber-500",
     pill: "bg-amber-50 text-amber-700",
-    label: "Risiko Sedang",
-    heading: "Risiko Sedang",
+    label: t("Risiko Sedang", "Medium Risk"),
+    heading: t("Risiko Sedang", "Medium Risk"),
   };
 }
 
 export default function ResultPage() {
   const router = useRouter();
+  const { t } = useLang();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   // Nilai input yang pengguna masukkan (untuk ditampilkan di samping kontribusi faktor).
   const [inputs, setInputs] = useState<Record<string, string> | null>(null);
@@ -85,7 +90,9 @@ export default function ResultPage() {
   if (state.kind === "loading") {
     return (
       <main className="flex flex-1 items-center justify-center px-6">
-        <p className="text-sm text-muted">Memuat hasil…</p>
+        <p className="text-sm text-muted">
+          {t("Memuat hasil…", "Loading results…")}
+        </p>
       </main>
     );
   }
@@ -93,16 +100,20 @@ export default function ResultPage() {
   if (state.kind === "empty") {
     return (
       <main className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-        <h1 className="text-lg font-bold text-ink">Belum ada hasil</h1>
+        <h1 className="text-lg font-bold text-ink">
+          {t("Belum ada hasil", "No results yet")}
+        </h1>
         <p className="mt-2 max-w-xs text-sm text-muted">
-          Isi formulir skrining terlebih dahulu untuk melihat estimasi risiko
-          Anda.
+          {t(
+            "Isi formulir skrining terlebih dahulu untuk melihat estimasi risiko Anda.",
+            "Fill in the screening form first to see your estimated risk.",
+          )}
         </p>
         <Link
           href="/form"
           className="mt-6 flex h-12 items-center justify-center rounded-2xl bg-teal-500 px-8 text-sm font-semibold text-white shadow-card transition-colors hover:bg-teal-600"
         >
-          Mulai Skrining
+          {t("Mulai Skrining", "Start Screening")}
         </Link>
       </main>
     );
@@ -110,28 +121,30 @@ export default function ResultPage() {
 
   const { result } = state;
   const { prediction, clinical_narrative, xai_analysis } = result.data;
-  const theme = themeFor(prediction.risk_status);
+  const theme = themeFor(prediction.risk_status, t);
   const percent = Math.round(prediction.risk_score * 1000) / 10; // 1 desimal
   const isSimulated = result._simulated === true;
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pb-10 pt-8 lg:max-w-5xl">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pb-10 pt-4 lg:max-w-5xl">
       <header className="flex items-center justify-between">
         <Link
           href="/"
           className="text-sm font-medium text-muted transition-colors hover:text-ink"
         >
-          ← Beranda
+          ← {t("Beranda", "Home")}
         </Link>
         <span className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-600">
-          Hasil Skrining
+          {t("Hasil Skrining", "Screening Result")}
         </span>
       </header>
 
       {isSimulated && (
         <div className="mt-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800">
-          ⚠ DATA SIMULASI — Mode demo aktif. Hasil ini dihasilkan tanpa backend
-          dan tidak valid secara medis.
+          {t(
+            "⚠ DATA SIMULASI — Mode demo aktif. Hasil ini dihasilkan tanpa backend dan tidak valid secara medis.",
+            "⚠ SIMULATED DATA — Demo mode is on. This result was generated without the backend and is not medically valid.",
+          )}
         </div>
       )}
 
@@ -144,7 +157,7 @@ export default function ResultPage() {
             className={`mt-5 animate-fade-up rounded-3xl ${theme.card} px-6 py-8 text-white shadow-float`}
           >
             <p className="text-sm font-medium uppercase tracking-wide text-white/80">
-              Status Risiko
+              {t("Status Risiko", "Risk Status")}
             </p>
             <p className="mt-1 text-4xl font-extrabold leading-tight">
               {theme.heading}
@@ -154,7 +167,10 @@ export default function ResultPage() {
             <div className="mt-6">
               <div className="flex items-baseline justify-between">
                 <span className="text-sm font-medium text-white/80">
-                  Peluang anda terkena hipertensi sebesar
+                  {t(
+                    "Peluang anda terkena hipertensi sebesar",
+                    "Your chance of developing hypertension is",
+                  )}
                 </span>
                 <span className="text-2xl font-bold">{percent}%</span>
               </div>
@@ -175,7 +191,7 @@ export default function ResultPage() {
           {/* Clinical Narrative Section */}
           <section className="mt-6 lg:mt-5">
             <h2 className="text-sm font-bold uppercase tracking-wide text-muted">
-              Narasi Penjelasan
+              {t("Narasi Penjelasan", "Explanation")}
             </h2>
             <div className="mt-3 rounded-2xl border border-line bg-gray-50 px-5 py-5">
               <p className="whitespace-pre-wrap text-[0.95rem] leading-relaxed text-ink">
@@ -204,9 +220,14 @@ export default function ResultPage() {
 
       {/* Disclaimer */}
       <p className="mt-8 rounded-xl bg-teal-50 px-4 py-3 text-xs leading-relaxed text-teal-700">
-        Hasil ini merupakan <span className="font-semibold">opini kedua</span>{" "}
-        untuk skrining awal dan tidak menggantikan diagnosis dokter.
-        Konsultasikan kondisi Anda dengan tenaga kesehatan profesional.
+        {t("Hasil ini merupakan", "This result is a")}{" "}
+        <span className="font-semibold">
+          {t("opini kedua", "second opinion")}
+        </span>{" "}
+        {t(
+          "untuk skrining awal dan tidak menggantikan diagnosis dokter. Konsultasikan kondisi Anda dengan tenaga kesehatan profesional.",
+          "for early screening and does not replace a doctor's diagnosis. Consult a healthcare professional about your condition.",
+        )}
       </p>
 
       {/* Actions */}
@@ -215,7 +236,7 @@ export default function ResultPage() {
         onClick={() => router.push("/form")}
         className="mt-4 flex h-14 w-full items-center justify-center rounded-2xl bg-teal-500 text-base font-semibold text-white shadow-card transition-colors hover:bg-teal-600 active:bg-teal-700 lg:w-auto lg:px-10"
       >
-        Edit Data &amp; Hitung Ulang
+        {t("Edit Data & Hitung Ulang", "Edit Data & Recalculate")}
       </button>
     </main>
   );

@@ -37,10 +37,15 @@ const config: Config = {
           "0%": { opacity: "0", transform: "translateY(8px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
+        "page-in": {
+          "0%": { opacity: "0", transform: "translateY(6px)" },
+          "100%": { opacity: "1", transform: "none" },
+        },
       },
       animation: {
         ecg: "ecg 2.4s linear infinite",
         "fade-up": "fade-up 0.5s ease-out both",
+        "page-in": "page-in 0.35s ease-out both",
       },
     },
   },

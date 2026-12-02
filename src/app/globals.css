@@ -46,3 +46,78 @@ input[type="number"] {
   -moz-appearance: textfield;
   appearance: textfield;
 }
+
+/* Dropdown formulir. Fallback: <select> native + chevron gambar. */
+.select-field {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%235B7174' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size: 12px;
+  background-position: right 1rem center;
+  background-repeat: no-repeat;
+}
+
+/* Browser yang mendukung customizable select: daftar pilihan dianimasikan,
+   tetap <select> asli (keyboard & screen reader tidak berubah). */
+@supports (appearance: base-select) {
+  .select-field,
+  .select-field::picker(select) {
+    appearance: base-select;
+  }
+  .select-field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 1rem;
+    background-image: none;
+    cursor: pointer;
+  }
+  .select-field::picker-icon {
+    color: theme("colors.muted");
+    transition: rotate 0.25s ease;
+  }
+  .select-field:open::picker-icon {
+    rotate: 180deg;
+  }
+  .select-field::picker(select) {
+    margin-top: 6px;
+    padding: 4px;
+    border: 1px solid theme("colors.line");
+    border-radius: 0.75rem;
+    background: theme("colors.surface");
+    box-shadow: theme("boxShadow.card");
+    opacity: 0;
+    translate: 0 -6px;
+    transition:
+      opacity 0.2s ease,
+      translate 0.2s ease,
+      overlay 0.2s allow-discrete,
+      display 0.2s allow-discrete;
+  }
+  .select-field:open::picker(select) {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    .select-field:open::picker(select) {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+  .select-field option {
+    padding: 0.65rem 0.75rem;
+    border-radius: 0.5rem;
+    transition: background-color 0.15s ease;
+  }
+  .select-field option:disabled,
+  .select-field option::checkmark {
+    display: none;
+  }
+  .select-field option:hover,
+  .select-field option:focus-visible {
+    background: theme("colors.teal.50");
+  }
+  .select-field option:checked {
+    font-weight: 600;
+    color: theme("colors.teal.600");
+  }
+}
